@@ -13,7 +13,7 @@
 // NvKms ioctl calls must match the driver version
 const char* NVIDIA_DRIVER_VERSION = []() {
 
-    // Safety fallback or override with environment variable
+    // Override with environment variable
     if (const char* version = getenv("NVIDIA_DRIVER_VERSION_CPP"))
         return version;
 
@@ -60,7 +60,7 @@ int get_int(int argc, char* argv[], int index, int min, int max, int fallback) {
 // ----------------------------------------------------------------------------|
 
 int main(int argc, char *argv[]) {
-    printf("Driver version: (%s)\n", NVIDIA_DRIVER_VERSION);
+    printf("Driver version: (%s)\n\n", NVIDIA_DRIVER_VERSION);
 
     // Open the nvidia-modeset file descriptor
     int modeset = open("/dev/nvidia-modeset", O_RDWR);
@@ -86,12 +86,11 @@ int main(int argc, char *argv[]) {
         }
     }
 
-    // Current Nth target monitor
+    // Positional argument slot for the current output
     int index = 0;
 
-    // Iterate on all displays in the system, querying their info
+    // Iterate on all disps of this device, querying their info
     for (NvU32 display=0; display<allocDevice.reply.numDisps; display++) {
-        printf("\nDisplay %d:\n", display);
         NvKmsQueryDispParams queryDisp{};
         queryDisp.request.deviceHandle = allocDevice.reply.deviceHandle;
         queryDisp.request.dispHandle   = allocDevice.reply.dispHandles[display];
@@ -102,7 +101,7 @@ int main(int argc, char *argv[]) {
 
         std::vector<NvKmsQueryConnectorStaticDataReply> outputs(queryDisp.reply.numConnectors);
 
-        // Iterate on all physical connections of the GPU (literally, hdmi, dp, etc.)
+        // Iterate on all NVKMS connectors on this disp
         for (NvU32 connector=0; connector<queryDisp.reply.numConnectors; connector++) {
             // Get 'immutable' static data (such as connector type)
             NvKmsQueryConnectorStaticDataParams staticData{};
@@ -117,8 +116,8 @@ int main(int argc, char *argv[]) {
             outputs[connector] = staticData.reply;
 
             NvKmsQueryConnectorDynamicDataParams connectorData{};
-            connectorData.request.deviceHandle = allocDevice.reply.deviceHandle;
-            connectorData.request.dispHandle = allocDevice.reply.dispHandles[display];
+            connectorData.request.deviceHandle    = allocDevice.reply.deviceHandle;
+            connectorData.request.dispHandle      = allocDevice.reply.dispHandles[display];
             connectorData.request.connectorHandle = queryDisp.reply.connectorHandles[connector];
             if (easy_nvkms_ioctl(modeset, NVKMS_IOCTL_QUERY_CONNECTOR_DYNAMIC_DATA, &connectorData) < 0) {
                 printf("QueryConnectorDynamicData ioctl failed\n");
@@ -144,37 +143,20 @@ int main(int argc, char *argv[]) {
 
             // Get the 'dynamic' data (is connected?)
             NvKmsQueryDpyDynamicDataParams dynamicData{};
-            dynamicData.request.deviceHandle    = allocDevice.reply.deviceHandle;
-            dynamicData.request.dispHandle      = allocDevice.reply.dispHandles[display];
-            dynamicData.request.dpyId           = staticData.dpyId;
+            dynamicData.request.deviceHandle = allocDevice.reply.deviceHandle;
+            dynamicData.request.dispHandle   = allocDevice.reply.dispHandles[display];
+            dynamicData.request.dpyId        = staticData.dpyId;
             if (easy_nvkms_ioctl(modeset, NVKMS_IOCTL_QUERY_DPY_DYNAMIC_DATA, &dynamicData) < 0) {
                 printf("QueryDpy ioctl failed\n");
                 continue;
             }
 
-            // Print basic display info
-            printf("• (%d, ", output);
-            switch (staticData.type) {
-                case NVKMS_CONNECTOR_TYPE_DP:    printf("DP  "); break;
-                case NVKMS_CONNECTOR_TYPE_VGA:   printf("VGA "); break;
-                case NVKMS_CONNECTOR_TYPE_DVI_I: printf("DVII"); break;
-                case NVKMS_CONNECTOR_TYPE_DVI_D: printf("DVID"); break;
-                case NVKMS_CONNECTOR_TYPE_ADC:   printf("ADC "); break;
-                case NVKMS_CONNECTOR_TYPE_LVDS:  printf("LVDS"); break;
-                case NVKMS_CONNECTOR_TYPE_HDMI:  printf("HDMI"); break;
-                case NVKMS_CONNECTOR_TYPE_USBC:  printf("USBC"); break;
-                case NVKMS_CONNECTOR_TYPE_DSI:   printf("DSI "); break;
-                default: break;
-            }
-            printf(") • %s • ", dynamicData.reply.name);
-
-            // Make the request to set attribute for this monitor
+            // Branch on what display attribute to set
             NvKmsSetDpyAttributeParams setDpyAttr{};
             setDpyAttr.request.deviceHandle = allocDevice.reply.deviceHandle;
             setDpyAttr.request.dispHandle   = allocDevice.reply.dispHandles[display];
             setDpyAttr.request.dpyId        = staticData.dpyId;
 
-            // Branch on what display attribute to set
             if (strcmp(ATTRIBUTE, "vibrance") == 0) {
                 setDpyAttr.request.attribute = NV_KMS_DPY_ATTRIBUTE_DIGITAL_VIBRANCE;
                 setDpyAttr.request.value     = get_int(argc, argv, index, -1024, 1023, 0);
@@ -191,23 +173,24 @@ int main(int argc, char *argv[]) {
                 printf("Unknown attribute '%s' to set\n", ATTRIBUTE);
                 continue;
             }
-            printf("Set %s (%5lld) • ", ATTRIBUTE, setDpyAttr.request.value);
+
+            printf("● Set %s (%4lld) • %s", ATTRIBUTE, (long long) setDpyAttr.request.value, dynamicData.reply.name);
 
             // Can't set attributes on disconnected outputs
             if (!dynamicData.reply.connected) {
-                printf("None\n");
+                printf("\n");
                 continue;
             }
 
             if (easy_nvkms_ioctl(modeset, NVKMS_IOCTL_SET_DPY_ATTRIBUTE, &setDpyAttr) < 0) {
-                printf("Failed\n");
+                printf(" • FAILED\n");
                 continue;
             }
-            printf("Success\n");
+            printf("\n");
         }
     }
 
-    // Deallocate device just in case it's not gc-ed on the driver side
+    // Free the device handle just in case
     struct NvKmsFreeDeviceParams freeDevice{};
     freeDevice.request.deviceHandle = allocDevice.reply.deviceHandle;
     if (easy_nvkms_ioctl(modeset, NVKMS_IOCTL_FREE_DEVICE, &freeDevice) < 0) {
