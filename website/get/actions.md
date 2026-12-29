@@ -18,7 +18,7 @@ You can download all builds made by GitHub Actions in the repository [releases](
 The only dependency is [`pypi/packaging`](https://pypi.org/project/packaging/) for semver comparisons, run directly with:
 
 ```sh linenums="1"
-uvx --with nvibrant-1.2.0-py3-none-manylinux_2_17_x86_64.whl nvibrant (...)
+uvx --with nvibrant-1.3.1-py3-none-manylinux_2_17_x86_64.whl nvibrant (...)
 ```
 
 And/or install into a venv with standard pip or uv, same usage as [Python Registry](pypi.md) install.

@@ -174,13 +174,15 @@ int main(int argc, char *argv[]) {
                 continue;
             }
 
-            printf("● Set %s (%4lld) • %s", ATTRIBUTE, (long long) setDpyAttr.request.value, dynamicData.reply.name);
+            printf("● Set %s (%4lld) • ", ATTRIBUTE, (long long) setDpyAttr.request.value);
 
             // Can't set attributes on disconnected outputs
             if (!dynamicData.reply.connected) {
-                printf("\n");
+                printf("None (%s)\n", dynamicData.reply.name);
                 continue;
             }
+
+            printf("%s", dynamicData.reply.name);
 
             if (easy_nvkms_ioctl(modeset, NVKMS_IOCTL_SET_DPY_ATTRIBUTE, &setDpyAttr) < 0) {
                 printf(" • FAILED\n");

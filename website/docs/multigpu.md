@@ -13,7 +13,6 @@ If you have multiple devices, specify a `NVIDIA_GPU=N` index:
 ```sh
 $ NVIDIA_GPU=1 nvibrant 0 100
 
-Display 0:
-• (0, HDMI) • Set Vibrance (    0) • Success
-• (1, DP  ) • Set Vibrance (  100) • Success
+● Set vibrance (   0) • <monitor name> (HDMI-0)
+● Set vibrance ( 100) • <monitor name> (DP-0)
 ```

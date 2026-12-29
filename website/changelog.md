@@ -17,7 +17,8 @@ tags:
 ### :package: v1.3.2 <small>Staging</small> {#v1.3.2}
 
 !!! quote ""
-    - Support dynamic outputs at additional argument indices, including DP MST monitors on Thunderbolt docks.
+    - Support dynamic connectors such as Thunderbolt docks (PR [#44](https://github.com/Tremeschin/nvibrant/pull/44))
+    - Change output logs content and format, print monitor name.
 
 ### :package: v1.3.1 <small>Nov 8</small> {#v1.3.1}
 

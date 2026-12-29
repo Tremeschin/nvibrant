@@ -110,6 +110,6 @@ Any driver version between two versions _should_ work using the lowest of the tw
 
 ## **Q:** Common Issues {#common-issues}
 
-- If you get a _"Driver version mismatch"_ or `ioctl` errors, maybe try rebooting (if you haven't) since the last driver update, it must match what `/dev/nvidia-modeset` expects and is currently loaded in the kernel. Otherwise, force it with `NVIDIA_DRIVER_VERSION=x.y.z`.
+- If you get a _"Driver version mismatch"_ or `ioctl` errors, maybe try rebooting (if you haven't) since the last driver update, it must match what `/dev/nvidia-modeset` expects and is currently loaded in the kernel. Otherwise, override the detected version with `NVIDIA_DRIVER_VERSION=x.y.z` for the Python utility or `NVIDIA_DRIVER_VERSION_CPP=x.y.z` for the C++ binary.
 
 - Ensure you have the `nvidia-modeset` kernel module loaded, as it is required for the ioctl calls to work, you can check this with `lsmod | grep nvidia`. Should be enabled by default on any sufficiently recent (2025-) driver,else add it to your kernel boot parameters.

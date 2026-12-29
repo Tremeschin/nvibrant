@@ -24,7 +24,7 @@ uvx nvibrant (args)
 For more stability and/or safety, pin to a specific [version](../changelog.md):
 
 ```linenums="1"
-uvx nvibrant==1.2.1 (args)
+uvx nvibrant==1.3.1 (args)
 ```
 
 ## :material-language-python: With pip {#pip}
